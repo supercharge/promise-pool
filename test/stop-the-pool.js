@@ -137,4 +137,39 @@ test('stops on time with timed stop call', async () => {
   expect(processedSecond).toEqual(false)
 })
 
+for (const hook of ['onTaskStarted', 'onTaskFinished']) {
+  test(`stops the pool from ${hook} and waits for active tasks`, async () => {
+    const completed = []
+
+    const { results, errors } = await PromisePool
+      .for([1, 2, 3])
+      .withConcurrency(2)
+      .useCorrespondingResults()
+      [hook]((item, pool) => {
+        if (item === 2) pool.stop()
+      })
+      .process(async item => {
+        await pause(item === 1 ? 20 : 10)
+        completed.push(item)
+        return item
+      })
+
+    expect(completed.sort()).toEqual([1, 2])
+    expect(results).toEqual([1, 2, PromisePool.notRun])
+    expect(errors).toEqual([])
+  })
+
+  test(`propagates ordinary errors from ${hook}`, async () => {
+    const failure = new Error('progress callback failed')
+
+    const processing = PromisePool
+      .for([1])
+      .withConcurrency(1)
+      [hook](() => { throw failure })
+      .process(item => item)
+
+    await expect(processing).rejects.toBe(failure)
+  })
+}
+
 test.run()

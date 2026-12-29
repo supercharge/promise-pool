@@ -613,18 +613,26 @@ export class PromisePoolExecutor<T, R> implements UsesConcurrency, Stoppable, St
    * Run the onTaskStarted handlers.
    */
   runOnTaskStartedHandlers (item: T): void {
-    this.onTaskStartedHandlers.forEach(handler => {
-      handler(item, this)
-    })
+    try {
+      this.onTaskStartedHandlers.forEach(handler => {
+        handler(item, this)
+      })
+    } catch (error: any) {
+      this.rethrowIfNotStoppingThePool(error)
+    }
   }
 
   /**
    * Run the onTaskFinished handlers.
    */
   runOnTaskFinishedHandlers (item: T): void {
-    this.onTaskFinishedHandlers.forEach(handler => {
-      handler(item, this)
-    })
+    try {
+      this.onTaskFinishedHandlers.forEach(handler => {
+        handler(item, this)
+      })
+    } catch (error: any) {
+      this.rethrowIfNotStoppingThePool(error)
+    }
   }
 
   /**
