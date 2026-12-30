@@ -614,6 +614,43 @@ test('dontStoreProcessedItems survives replacing source items', async () => {
   }
 })
 
+test('onTaskStarted and onTaskFinished handlers work before for', async () => {
+  const startedIds = []
+  const finishedIds = []
+
+  const { results, errors } = await PromisePool
+    .withConcurrency(2)
+    .onTaskStarted((item) => {
+      startedIds.push(item)
+    })
+    .onTaskFinished((item) => {
+      finishedIds.push(item)
+    })
+    .for([1, 2, 3])
+    .process(item => item * 2)
+
+  expect(results).toEqual([2, 4, 6])
+  expect(errors).toEqual([])
+  expect(startedIds).toEqual([1, 2, 3])
+  expect(finishedIds).toEqual([1, 2, 3])
+})
+
+test('useCorrespondingResults works before for', async () => {
+  const { results, errors } = await new PromisePool()
+    .useCorrespondingResults()
+    .for([1, 2, 3])
+    .process(item => {
+      if (item === 2) {
+        throw new Error('failed')
+      }
+
+      return item * 2
+    })
+
+  expect(results).toEqual([2, PromisePool.failed, 6])
+  expect(errors.length).toEqual(1)
+})
+
 test('flushProcessedItems doesn\'t reset the processed items counter', async () => {
   const items = new Array(100).fill('foo')
   const concurrency = 10
