@@ -98,17 +98,21 @@ export class PromisePool<T, ShouldUseCorrespondingResults extends boolean = fals
   /**
    * Set the items to be processed in the promise pool.
    */
-  for<ItemType> (items: SomeIterable<ItemType>): PromisePool<ItemType> {
-    const pool = new PromisePool<ItemType>(items).withConcurrency(this.concurrency)
+  for<ItemType> (items: SomeIterable<ItemType>): PromisePool<ItemType, ShouldUseCorrespondingResults> {
+    const pool = new PromisePool<ItemType, ShouldUseCorrespondingResults>(items)
+    pool.withConcurrency(this.concurrency)
+    pool.shouldResultsCorrespond = this.shouldResultsCorrespond
     pool.shouldStoreProcessedItems = this.shouldStoreProcessedItems
 
     if (typeof this.errorHandler === 'function') {
       pool.handleError(this.errorHandler as unknown as ErrorHandler<ItemType>)
     }
 
-    return typeof this.timeout === 'number'
-      ? pool.withTaskTimeout(this.timeout)
-      : pool
+    if (typeof this.timeout === 'number') {
+      pool.withTaskTimeout(this.timeout)
+    }
+
+    return pool
   }
 
   /**
