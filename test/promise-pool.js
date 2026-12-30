@@ -759,6 +759,46 @@ test('useCorrespondingResults keeps results in order', async () => {
   expect(results).toEqual([20, PromisePool.failed, 10])
 })
 
+test('useCorrespondingResults works before for with arrays', async () => {
+  const { results, errors } = await PromisePool
+    .withConcurrency(2)
+    .useCorrespondingResults()
+    .for([1, 2, 3])
+    .process(item => {
+      if (item === 2) {
+        throw new Error('cannot process item')
+      }
+
+      return item * 2
+    })
+
+  expect(results).toEqual([2, PromisePool.failed, 6])
+  expect(errors.map(error => error.item)).toEqual([2])
+})
+
+test('useCorrespondingResults survives replacing source items with an async iterable', async () => {
+  async function * items () {
+    yield 1
+    yield 2
+    yield 3
+  }
+
+  const pool = PromisePool.for([]).useCorrespondingResults()
+  const { results, errors } = await pool
+    .for([])
+    .for(items())
+    .process(item => {
+      if (item === 2) {
+        throw new Error('cannot process item')
+      }
+
+      return item * 2
+    })
+
+  expect(results).toEqual([2, PromisePool.failed, 6])
+  expect(errors.map(error => error.item)).toEqual([2])
+})
+
 test('useCorrespondingResults defaults results to notRun symbol', async () => {
   const timeouts = [20, undefined, 10, 100]
 
