@@ -172,4 +172,27 @@ for (const hook of ['onTaskStarted', 'onTaskFinished']) {
   })
 }
 
+test('closes an async iterator without pulling another item after stop', async () => {
+  let closed = false
+
+  async function * items () {
+    try {
+      yield 1
+      throw new Error('unexpected pull after stop')
+    } finally {
+      closed = true
+    }
+  }
+
+  const { results, errors } = await PromisePool
+    .for(items())
+    .withConcurrency(1)
+    .onTaskFinished((_, pool) => pool.stop())
+    .process(item => item)
+
+  expect(closed).toBe(true)
+  expect(results).toEqual([1])
+  expect(errors).toEqual([])
+})
+
 test.run()
