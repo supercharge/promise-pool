@@ -453,6 +453,12 @@ export class PromisePoolExecutor<T, R> implements UsesConcurrency, Stoppable, St
       // don't consume the next item from iterable
       // until there's a free slot for a new task
       await this.waitForProcessingSlot()
+
+      // A task may have stopped the pool while we waited. Break before
+      // for-await requests another item from a potentially blocking source.
+      if (this.isStopped()) {
+        break
+      }
     }
 
     return await this.drained()
